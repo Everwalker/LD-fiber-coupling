@@ -1,17 +1,98 @@
-# 974 nm LD-to-lensed-fiber COMSOL handoff
+# LD 至透镜光纤的 HE₁₁ 模态耦合
 
-**Status: in progress. There is no validated full-device solution or coupling-efficiency result yet.**
+本仓库包含两个 COMSOL Multiphysics 6.4 三维波动光学模型，用于研究激光二极管（LD）光束经过参数化透镜后，耦合进入 Corning RC HI 1060 FLEX 光纤 HE₁₁ 基模的功率。模型包含二维光纤模态分析、三维电磁波传播、PML 和模态重叠投影；波长、透镜几何、光源姿态及网格密度可调整。
 
-The continuation snapshot is maintained on the [`handoff/ld974-progress-20261118` branch](https://github.com/Everwalker/LD-fiber-coupling/tree/handoff/ld974-progress-20261118). Start with [`PUBLICATION.md`](https://github.com/Everwalker/LD-fiber-coupling/blob/handoff/ld974-progress-20261118/PUBLICATION.md) for source files, selected evidence summaries, missing dependencies, and next steps. This default-branch file is an entry point, not a completed simulation deliverable.
+**这两份文件均为未保存新解的模型。** 改变设置后必须重新计算；仓库不包含新的三维耦合结果。计算结果用于模型研究，尚未完成对真实器件的精度验证。
 
-The requested model is one parameterized three-dimensional COMSOL 6.4 Wave Optics model of an equivalent 974 nm laser-diode radiation field crossing air into a lens integrated with the end of a HI1060 FLEX fiber. The main efficiency denominator is the original forward source power, normalized to 1 W. Two HE11 polarization components must be identified and projected from complex fields; total cross-sectional flux is not the HE11 efficiency. A complete power balance must account for reflected, radiated, and mismatched power without double-counting PML flux.
+## 文件与适用场景
 
-On 18 November 2026, a short local diagnostic established COMSOL 6.4.0.293 and a successful Wave Optics checkout; future availability must be checked again. An auxiliary fiber cross-section mode study was actually solved and reopened with limitations, but HE11 identification and its convergence gates remain open. The complete 3D device, its field, two-polarization coupling efficiency, loss ledger, mesh/open-boundary checks, and clean-solution BASE/LAT1 recomputations have not been completed. Experimental validation was not performed.
+| 模型 | 用途 | 保存时的设置 |
+| --- | --- | --- |
+| [光纤耦合效率_对称版.mph](./光纤耦合效率_对称版.mph) | 使用 `y=0` 对称面，仅考虑与该对称条件相容的一个偏振。适合满足对称条件时的参数研究。 | `lambda0=974[nm]`，`mesh_level=0`（FINE）；已保存三维网格 879,541 单元。 |
+| [光纤耦合效率_全6自由度.mph](./光纤耦合效率_全6自由度.mph) | 用完整三维域处理光源位置、旋转与线偏振变化，并计算两个正交 HE₁₁ 偏振分量。 | `lambda0=980[nm]`，`mesh_level=2`（C2）；已保存三维网格 359,724 单元。 |
 
-The user explicitly authorized the official COMSOL Java API/batch path after the MCP isolation check was blocked. The MCP capability gate remains unverified; Java diagnostic results do not count as an MCP pass. Preserve the single-writer rule and use only a separate session and copies of source models.
+两份文件的初始波长和网格档位不同，比较计算结果前应先统一相应参数。对称版将 `y_src`、`rot_x`、`rot_z` 和 `psi_pol` 固定为零；需要改变这些参数时应使用全 6 自由度版。
 
-The 45° wedge half-angle, 3.25 µm tip radius, and 5.65 µm axial gap are literature-based starting assumptions, not measured device specifications or optimized values. The 974 nm operating point is user-selected, and the 30° fast-axis divergence is an assumption. Tolerance scans, broadband scans, design comparisons, and optimization are deferred.
+下载后的文件可通过 SHA-256 核对：
 
-The source specification lists nominal center wavelengths of 967/970/973 nm, while the fiber's documented recommendation is above 980 nm. Therefore, 974 nm is outside those nominal stated conditions and must be treated as an extrapolated simulation case. Near cutoff, higher-order modes must not be assumed absent.
+```text
+a4862675a7bbe8e4abe780bc9b1b8d6896ed3b7d0327595f67ed16bf01c43f22  光纤耦合效率_对称版.mph
+2ae90446db012a64aec047dc5e559b1e5577d83af6fa59942fe9fdd36ede3df0  光纤耦合效率_全6自由度.mph
+```
 
-To protect private data, this public handoff does not include the original U1/U2 source documents, proprietary licenses, installation packages, machine identifiers, or unreviewed binary models. Access to the excluded local inputs and intermediate models requires separate authorization. Accordingly, this repository alone may not reproduce the historical COMSOL runs; the handoff guide identifies what a new contributor must obtain or rebuild.
+## 环境和快速使用
+
+1. 使用 **COMSOL Multiphysics 6.4** 和相应的 **Wave Optics Module** 许可打开所需 `.mph` 文件。模型的参数化几何和材料表达式保存在文件内。
+2. 在 **全局定义 → 参数** 中设置波长、透镜、光源和网格参数。推荐先另存模型，再进行修改和求解。
+3. 更改几何后重建几何；更改网格档位或几何后，在 **组件 1 → 网格 1** 右键选择 **构建所有**。如果几何或光源位置变化后尺寸场未随之更新，在网格的 Size Expression 节点中执行 **Reevaluate with Updated Model**，再重建网格。仅改变 `mesh_level` 时，该参数已配置为触发尺寸场缓存更新。
+4. 在 **研究 1 → 计算** 中运行完整研究：模型先计算二维光纤基模，再计算三维电磁场。全 6 自由度版依次计算两个正交偏振基模。更改波长或其他影响模态的参数后，不能直接沿用旧解。
+5. 求解完成后，在 **结果 → 派生值 → 读取 HE11 耦合效率与各分项功率** 中点击 **计算**；也可查看 **结果 → 表 → 耦合效率与功率读取总表**，或在 `pg_E_xz` 查看电场截面。
+
+三维求解的内存和耗时取决于网格及硬件。硬件与许可允许时，建议将 COMSOL 的可用核心数设为至少 6 核；多次大型求解宜依次运行。初次试算可先使用较粗网格，再对目标工况进行网格对照。
+
+## 可调参数
+
+参数位于模型的 **全局定义 → 参数** 中；完整名称和当前值以模型内显示为准。
+
+| 参数 | 含义和模型初始设置 |
+| --- | --- |
+| `lambda0` | 真空波长；对称版 974 nm，全 6 自由度版 980 nm。频率 `f0=c0/lambda0` 及材料折射率随之更新。 |
+| `fiber_D`、`core_D` | 裸纤玻璃直径和等效纤芯直径，初始分别为 80 µm、3.5 µm。 |
+| `tip_R`、`wedge_A` | 透镜尖端圆柱曲率半径与楔面在 x-y 面的投影夹角，初始分别为 8 µm、90°。 |
+| `tip_O`、`tip_T`、`bevel_B` | 尖端偏心量、圆柱母线倾角和斜切角，初始分别为 15 µm、8°、45°。 |
+| `P_src` | 光源标称功率，初始 1 W。 |
+| `d_fast`、`d_slow` | 快、慢轴出光面强度的 `1/e²` 直径，初始 2 µm、5 µm。 |
+| `th_fast`、`th_slow` | 快、慢轴远场强度的 `1/e²` 发散半角，初始 22°、6°；慢轴低于衍射极限时采用模型的极限处理。 |
+| `dist_x`、`z_src`、`rot_y` | 光源相对首次入射点的轴向距离、z 向偏移和绕 y 轴旋转，初始 2 µm、0 µm、−5°。 |
+| `y_src`、`rot_x`、`rot_z` | 全 6 自由度版的横向偏移、绕 x 轴和绕 z 轴旋转，初始均为零。 |
+| `psi_pol` | 全 6 自由度版的线偏振角：0° 沿光源局部慢轴、90° 沿局部快轴；光源旋转时局部方向也随之旋转。对称版固定为 0°。 |
+
+透镜几何会参与几何重建、网格划分和电磁传播计算，因此修改后可以研究其对模态耦合的影响。改变尖端偏心或倾角时，首次入射点和光源位置之间的关系也会随模型定义联动；比较工况时应同时检查光源与透镜的相对位置。
+
+## 波长与材料色散
+
+模型使用 974 nm 作为折射率参考点。包层的波长变化采用 Malitson 熔融石英 Sellmeier 方程，并作常数平移以保持原参考值；纤芯默认采用相同的折射率变化量：
+
+```text
+lambda_ref = 974 nm
+n_clad(lambda) = n_clad_ref + n_silica(lambda) - n_silica(lambda_ref)
+n_core_ref = sqrt(n_clad_ref^2 + NA_ref^2)
+n_core(lambda) = n_core_ref + core_disp_scale * (n_silica(lambda) - n_silica(lambda_ref))
+NA_flex(lambda) = sqrt(n_core(lambda)^2 - n_clad(lambda)^2)
+```
+
+默认 `n_clad_ref=1.45074984`、`NA_ref=0.203`、`core_disp_scale=1`。改变 `lambda0` 后，`n_clad`、`n_core`、`NA_flex`、频率和模态搜索参数由表达式联动；要获得相应的耦合功率，还须运行完整研究。需要调整参考 NA 时修改 `NA_ref`，不要覆盖派生的 `NA_flex` 表达式。
+
+**纤芯色散是工程近似，不是该型号光纤的厂家实测曲线。** `core_disp_scale` 可调整此近似，但单个比例系数无法表达任意真实色散。Corning 数据表标示的工作波长为 **≥980 nm**，因此对称版保存的 974 nm 是研究用参考工况，处于该标示范围之外。石英方程的测量范围也不等于本模型已验证的工作范围。
+
+## 网格与计算域
+
+三维网格由 `mesh_level` 选择：
+
+| 值 | 档位 | 用途 |
+| --- | --- | --- |
+| 0 | FINE | 较细的对照网格；本身并不代表真实精度已经验证。 |
+| 1 | C1 | 中粗网格，用于与较细网格对照。 |
+| 2 | C2 | 粗网格，适合初步试算和扫参。 |
+| 3 | C3 | 极粗网格，适合快速筛选；结果对网格更敏感，趋势也可能改变。 |
+
+`mesh_level` 只控制三维网格，二维模态网格不随该参数改变。网格尺寸和 PML 厚度为绝对长度，不会随波长自动缩放；改变波长、几何或光源位置后，应检查波长分辨率、PML 吸收及计算域。
+
+早期全 6 自由度模型的五组工况对照中，C2 相对 FINE 的 `eta_HE11_Pfwd` 差异约为 −2.33 至 +0.25 **百分点**；这是有限工况下两档网格的差异，不是真实误差范围，也不能直接外推到对称版或其他参数。关键结果需要针对实际工况做网格、PML 和计算域收敛检查。
+
+三维域只保留纤芯附近的一部分包层和必要的透镜区域，并未覆盖完整的 80 µm 裸纤横截面及所有外部几何。这样的截断可显著减少网格，但可能遗漏远离纤芯的散射和边界影响，不能仅凭模型存在就保证真实器件的耦合效率准确。
+
+## 结果如何理解
+
+- `P_HE11_z_W` 和 `P_HE11_y_W` 分别为两个正交 HE₁₁ 模态的前向耦合功率；全 6 自由度版将两者相加得到总 `P_HE11`。对称版使用与其边界条件相容的偏振分量。
+- `eta_HE11_1W = P_HE11 / P_src` 以标称源功率为分母；如果更改了 `P_src`，应按照实际设置解释结果。
+- `eta_HE11_Pfwd = P_HE11 / P_fwd` 以源附近监测面计算的净功率通量为分母。反射存在时，净通量与独立校准的入射功率不同，两个比值不能混为一谈。
+- 同时检查 `P_fwd`、后向通量、监测段总功率、模态有效折射率和网格收敛情况；单项功率大小关系不能单独证明完整能量闭合。
+
+色散版本已检查参数联动，并对对称版在 974 nm 与 980 nm 做过二维基模检查；**尚未对这两份色散模型完成新的三维耦合求解或真实器件精度验证**。更换波长和几何后，尤其需要重新验证模态、计算域和网格。
+
+## 参考资料
+
+- [Corning HI 1060 FLEX / RC HI 1060 FLEX 数据表](https://www.corning.com/microsites/coc/oem/documents/specialty-fiber/OEM-077-AEN.pdf)
+- [Malitson, Interclassical Dispersion of the Refractive Index of Fused Silica (1965)](https://doi.org/10.1364/JOSA.55.001205)
+- [COMSOL 6.4：Size Expression](https://doc.comsol.com/6.4/doc/com.comsol.help.comsol/comsol_ref_mesh.24.86.html)
