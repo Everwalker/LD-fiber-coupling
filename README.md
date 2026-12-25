@@ -96,3 +96,7 @@ NA_flex(lambda) = sqrt(n_core(lambda)^2 - n_clad(lambda)^2)
 - [Corning HI 1060 FLEX / RC HI 1060 FLEX 数据表](https://www.corning.com/microsites/coc/oem/documents/specialty-fiber/OEM-077-AEN.pdf)
 - [Malitson, Interclassical Dispersion of the Refractive Index of Fused Silica (1965)](https://doi.org/10.1364/JOSA.55.001205)
 - [COMSOL 6.4：Size Expression](https://doc.comsol.com/6.4/doc/com.comsol.help.comsol/comsol_ref_mesh.24.86.html)
+
+## PANDA 1450 nm 光学互易法
+
+[反向模型、两组正向验证模型和 XYZ 优化脚本](reciprocity/README.md)使用同一组透镜参数。三个新增模型均已清除生成网格和求解数据。
